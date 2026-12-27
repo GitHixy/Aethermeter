@@ -30,6 +30,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static ICommandManager CommandManager { get; private set; } = null!;
     [PluginService] public static IClientState ClientState { get; private set; } = null!;
     [PluginService] public static IObjectTable ObjectTable { get; private set; } = null!;
+    [PluginService] public static ITargetManager TargetManager { get; private set; } = null!;
     [PluginService] public static IPartyList PartyList { get; private set; } = null!;
     [PluginService] public static IGameGui GameGui { get; private set; } = null!;
     [PluginService] public static IDataManager DataManager { get; private set; } = null!;
@@ -54,6 +55,7 @@ public sealed class Plugin : IDalamudPlugin
     public Names Names { get; }
     public Exporter Exporter { get; }
     public TestFight Test { get; }
+    public TimeToKill TimeToKill { get; }
     public Logging.NetworkLog NetLog { get; }
     public Logging.LogCleaner Cleaner { get; }
     public Dalamud.Interface.ImGuiFileDialog.FileDialogManager FileDialog { get; } = new();
@@ -64,6 +66,7 @@ public sealed class Plugin : IDalamudPlugin
     public ChangelogWindow ChangelogWindow { get; }
     public CooldownWindow CooldownWindow { get; }
     public PvpWindow PvpWindow { get; }
+    public TimeToKillWindow TimeToKillWindow { get; }
 
     private readonly Stopwatch clock = Stopwatch.StartNew();
     public double Now => clock.Elapsed.TotalSeconds;
@@ -91,6 +94,7 @@ public sealed class Plugin : IDalamudPlugin
         Cooldowns = new CooldownTracker(Actors);
         Hooks.Cooldowns = Cooldowns;
         Test = new TestFight(Encounters, Cooldowns);
+        TimeToKill = new TimeToKill(Configuration, Test);
         NetLog = new Logging.NetworkLog(Configuration, () => Now, () => Encounters.InCombat);
         Hooks.Log = NetLog;
         Cleaner = new Logging.LogCleaner(Configuration, () => [NetLog.Folder, NetLog.PullFolder], Exporter.Folder);
@@ -100,6 +104,7 @@ public sealed class Plugin : IDalamudPlugin
         ChangelogWindow = new ChangelogWindow(this);
         CooldownWindow = new CooldownWindow(this);
         PvpWindow = new PvpWindow(this);
+        TimeToKillWindow = new TimeToKillWindow(this);
 
         if (Configuration.Windows.Count == 0)
             Configuration.Windows.Add(new MeterWindowConfig());
@@ -111,7 +116,7 @@ public sealed class Plugin : IDalamudPlugin
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Show or hide the meter\n/meter config → settings\n/meter reset → clear every segment\n/meter lock | unlock → lock or unlock every window\n/meter new → add a meter window\n/meter test → play a made-up fight to preview the meter\n/meter test pvp → play a made-up PvP match\n/meter log → start or stop the live log for FFLogs\n/meter cd → show or hide party cooldowns\n/meter pvp → show or hide PvP stats\n/meter news → what's new",
+            HelpMessage = "Show or hide the meter\n/meter config → settings\n/meter reset → clear every segment\n/meter lock | unlock → lock or unlock every window\n/meter new → add a meter window\n/meter test → play a made-up fight to preview the meter\n/meter test pvp → play a made-up PvP match\n/meter log → start or stop the live log for FFLogs\n/meter cd → show or hide party cooldowns\n/meter pvp → show or hide PvP stats\n/meter ttk → show or hide the time-to-kill window\n/meter news → what's new",
         });
         CommandManager.AddHandler(CommandAlt, new CommandInfo(OnCommand) { ShowInHelp = false });
 
@@ -204,6 +209,9 @@ public sealed class Plugin : IDalamudPlugin
             case "pvp":
                 TogglePvp();
                 break;
+            case "ttk":
+                ToggleTimeToKill();
+                break;
             case "news":
             case "changelog":
                 ChangelogWindow.ShowAll();
@@ -231,6 +239,12 @@ public sealed class Plugin : IDalamudPlugin
     public void ToggleCooldowns()
     {
         Configuration.Cooldowns.Open = !Configuration.Cooldowns.Open;
+        SaveSoon();
+    }
+
+    public void ToggleTimeToKill()
+    {
+        Configuration.TimeToKill.Open = !Configuration.TimeToKill.Open;
         SaveSoon();
     }
 
@@ -262,6 +276,7 @@ public sealed class Plugin : IDalamudPlugin
         Ticks.Clear();
         Shields.Clear();
         Cooldowns.Clear();
+        TimeToKill.Clear();
         Names.Invalidate();
     }
 
@@ -417,6 +432,7 @@ public sealed class Plugin : IDalamudPlugin
             Ticks.Flush();
             Shields.Update(Encounters.TrackedIds(), Now);
             Encounters.Update();
+            TimeToKill.Update(Now);
             NetLog.Update();
 
             if (Cleaner.Tick(NetLog.LivePath) is > 0 and var removed)
@@ -464,6 +480,7 @@ public sealed class Plugin : IDalamudPlugin
                     meter.Draw();
                 CooldownWindow.Draw();
                 PvpWindow.Draw();
+                TimeToKillWindow.Draw();
             }
 
             BreakdownWindow.Draw();

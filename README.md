@@ -31,6 +31,7 @@ A combat meter for Final Fantasy XIV built on [Dalamud](https://github.com/goatc
 - **Segments.** Every pull is its own segment, plus an Overall segment across all of them. Pick any past pull from the header.
 - **Breakdowns.** Click a bar for that player's abilities (hits, crit and direct-hit rates, average and biggest hit), damage taken, a DPS/HPS graph, and a recap of the seconds before each death.
 - **Party cooldowns.** Raid buffs, party mitigation, healing cooldowns and tank invulnerabilities for the whole party: a grid of icons that grey out and count down while recasting, or a timeline of the pull with every use and its recast. `/meter cd` or the meter's menu.
+- **Time to kill.** An estimate of how long until your target, focus target or the biggest enemy dies, in the meter's footer next to the group total. It can also have a small window of its own (`/meter ttk`): pick its font, size and colours, drop the background and lay it over the game's target bar.
 - **Several windows.** Open as many meters as you like, each on its own view; lock them, or let clicks pass through to the game.
 - **Streamer mode.** Show other players by job ("Dragoon 2"), job abbreviation or initials, everywhere: bars, tooltips, breakdowns, death recaps, copied summaries and saved files.
 - **Your look.** Five window presets, background colour and style, border, header, accent and text colours, a faint watermark; four bar styles, job, role or single-colour bars, fonts and sizes for names, numbers and header, opacity, spacing and rounding.
@@ -63,6 +64,7 @@ What goes in: abilities and their raw effects (21/22) with their effect results 
 | `/meter new` | Add a meter window |
 | `/meter test` | Play a made-up fight to preview the meter |
 | `/meter log` | Start or stop the live log for FFLogs |
+| `/meter ttk` | Show or hide the separate time-to-kill window |
 | `/meter news` | Show what's new |
 
 ## How it works

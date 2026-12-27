@@ -143,6 +143,55 @@ public sealed class PvpWindowConfig
     public Vector2 Size { get; set; } = new(420, 260);
 }
 
+/// <summary>Which enemy the time-to-kill window follows.</summary>
+public enum KillSource
+{
+    /// <summary>Your target; targeting an ally keeps the last enemy.</summary>
+    Target,
+    Focus,
+    /// <summary>The enemy in combat with the most maximum HP.</summary>
+    Boss,
+}
+
+public enum TextAlign
+{
+    Left,
+    Center,
+    Right,
+}
+
+/// <summary>The time to kill: in the meter's footer, and in an optional window of its own.</summary>
+[Serializable]
+public sealed class TimeToKillWindowConfig
+{
+    /// <summary>Show it in the meters' footer, next to the group total.</summary>
+    public bool ShowInFooter { get; set; } = true;
+    /// <summary>The separate window.</summary>
+    public bool Open { get; set; }
+    public KillSource Source { get; set; } = KillSource.Target;
+    /// <summary>How far back the pace is measured. Two minutes covers one full burst cycle.</summary>
+    public float PaceSeconds { get; set; } = 120f;
+    /// <summary>Locked, the window disappears while there's no estimate.</summary>
+    public bool HideWhenUnknown { get; set; } = true;
+    public bool Locked { get; set; }
+    public bool ClickThrough { get; set; }
+    public Vector2 Position { get; set; } = new(380, 240);
+    public Vector2 Size { get; set; } = new(170, 72);
+
+    public FontId Font { get; set; } = FontId.BarlowCondensed;
+    public float FontSize { get; set; } = 30f;
+    public TextAlign Align { get; set; } = TextAlign.Center;
+    public Vector4 TextColor { get; set; } = new(0xE6 / 255f, 0xE8 / 255f, 0xEC / 255f, 1f);
+    public bool TextShadow { get; set; } = true;
+    /// <summary>Another colour for the last seconds.</summary>
+    public bool HighlightLow { get; set; } = true;
+    public float LowSeconds { get; set; } = 15f;
+    public Vector4 LowColor { get; set; } = new(0xF0 / 255f, 0x7D / 255f, 0x4F / 255f, 1f);
+    public bool ShowBackground { get; set; } = true;
+    public bool ShowName { get; set; } = true;
+    public bool ShowHp { get; set; } = true;
+}
+
 [Serializable]
 public class Configuration
 {
@@ -254,4 +303,5 @@ public class Configuration
     public List<MeterWindowConfig> Windows { get; set; } = new();
     public CooldownWindowConfig Cooldowns { get; set; } = new();
     public PvpWindowConfig Pvp { get; set; } = new();
+    public TimeToKillWindowConfig TimeToKill { get; set; } = new();
 }

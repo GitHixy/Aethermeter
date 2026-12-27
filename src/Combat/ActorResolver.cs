@@ -105,6 +105,9 @@ public sealed class ActorResolver
         return (ch.StatusFlags & (StatusFlags.PartyMember | StatusFlags.AllianceMember)) == 0;
     }
 
+    /// <summary>A monster, as opposed to players, pets, chocobos and NPC allies.</summary>
+    public static bool IsEnemy(IGameObject obj) => KindOf(obj) == ActorKind.Enemy;
+
     private static ActorKind KindOf(IGameObject obj)
     {
         if (obj.ObjectKind == ObjectKind.Pc) return ActorKind.Player;

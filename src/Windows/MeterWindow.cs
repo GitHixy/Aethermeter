@@ -540,11 +540,41 @@ public sealed class MeterWindow
             _ when MeterModes.IsRate(Settings.Mode) => "Group " + MeterModes.Label(Settings.Mode),
             _ => "Group total",
         };
-        dl.AddText(font, size, new Vector2(min.X + 8, y), Theme.U32(Theme.TextMuted), label.ToUpperInvariant());
+        label = label.ToUpperInvariant();
 
         var value = Settings.Mode == MeterMode.Deaths ? ((int)total).ToString() : Format.Number(total, Config.NumberFormat);
         var w = Theme.Measure(font, size, value);
         dl.AddText(font, size, new Vector2(max.X - 8 - w, y), Theme.U32(AccentBright), value);
+
+        // The time to kill has the left side; the group's label then sits right by its figure.
+        if (!Config.TimeToKill.ShowInFooter)
+        {
+            dl.AddText(font, size, new Vector2(min.X + 8, y), Theme.U32(Theme.TextMuted), label);
+            return;
+        }
+
+        var labelX = max.X - 8 - w - 6 - Theme.Measure(font, size, label);
+        if (labelX >= min.X + 8) dl.AddText(font, size, new Vector2(labelX, y), Theme.U32(Theme.TextMuted), label);
+
+        // Only for the fight going on now, never next to a past pull's total.
+        if (fixedSegment is null && plugin.Encounters.InCombat)
+            DrawTimeToKill(dl, font, size, new Vector2(min.X + 8, y), labelX - 8);
+    }
+
+    /// <summary>The time to kill, on the footer's left; left out when the window is too narrow for it.</summary>
+    private void DrawTimeToKill(ImDrawListPtr dl, ImFontPtr font, float size, Vector2 pos, float right)
+    {
+        if (plugin.TimeToKill.Current()?.Seconds is not { } seconds) return;
+
+        const string tag = "TTK ";
+        var time = Format.Duration(Math.Ceiling(seconds));
+        var tagW = Theme.Measure(font, size, tag);
+        if (pos.X + tagW + Theme.Measure(font, size, time) > right) return;
+
+        var ttk = Config.TimeToKill;
+        dl.AddText(font, size, pos, Theme.U32(Theme.TextMuted), tag);
+        var color = ttk.HighlightLow && seconds <= ttk.LowSeconds ? ttk.LowColor : Config.TextColor;
+        dl.AddText(font, size, pos with { X = pos.X + tagW }, Theme.U32(color), time);
     }
 
     // ------------------------------------------------------------------
@@ -691,6 +721,7 @@ public sealed class MeterWindow
         if (ImGui.MenuItem("New window")) plugin.AddWindow(Settings.Mode == MeterMode.Dps ? MeterMode.Hps : MeterMode.Dps);
         if (ImGui.MenuItem("Party cooldowns", string.Empty, Config.Cooldowns.Open)) plugin.ToggleCooldowns();
         if (ImGui.MenuItem("PvP stats", string.Empty, Config.Pvp.Open)) plugin.TogglePvp();
+        if (ImGui.MenuItem("Time to kill window", string.Empty, Config.TimeToKill.Open)) plugin.ToggleTimeToKill();
         if (ImGui.MenuItem("Close this window")) plugin.CloseWindow(this);
         if (ImGui.MenuItem("Settings")) plugin.ConfigWindow.IsOpen = true;
         if (ImGui.MenuItem("What's new")) plugin.ChangelogWindow.ShowAll();

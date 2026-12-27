@@ -6,14 +6,17 @@ using Aethermeter.Models;
 namespace Aethermeter.Combat;
 
 /// <summary>
-/// /meter test: a made-up 40-second pull of a full party on a dummy, so the meter can be styled
+/// /meter test: a made-up pull of about 40 seconds of a full party on a dummy, so the meter can be styled
 /// and checked anywhere. /meter test pvp plays a minute of a five-on-five match instead, with
 /// knockouts and respawns. Its events go through the same path as real ones.
 /// </summary>
 public sealed class TestFight
 {
-    private const double Length = 40.0;
+    /// <summary>The pull ends when the dummy dies, or here at the latest.</summary>
+    private const double Length = 60.0;
     private const double MatchLength = 60.0;
+    /// <summary>About 40 seconds of the party's damage.</summary>
+    public const long DummyMaxHp = 9_000_000;
     private const long PvpMaxHp = 52_000;
     private const double Respawn = 5.0;
 
@@ -48,6 +51,9 @@ public sealed class TestFight
     private readonly CooldownTracker cooldowns;
     private readonly Random rng = new();
     private readonly Actor[] actors;
+    public Actor Dummy => dummy;
+    /// <summary>What the dummy has left, for the time-to-kill window.</summary>
+    public long DummyHp { get; private set; }
     private readonly Actor dummy = new() { EntityId = 0x40000001, Name = "Striking Dummy", Kind = ActorKind.Enemy };
 
     /// <summary>Kael's chocobo, fighting at his side.</summary>
@@ -90,6 +96,7 @@ public sealed class TestFight
         cooldowns.ResetRecasts();
         started = now;
         next = now;
+        DummyHp = DummyMaxHp;
         Pvp = pvp;
         hp.Clear();
         downUntil.Clear();
@@ -110,7 +117,7 @@ public sealed class TestFight
     public void Update(double now)
     {
         if (!Running) return;
-        if (now - started > (Pvp ? MatchLength : Length))
+        if (now - started > (Pvp ? MatchLength : Length) || !Pvp && DummyHp <= 0)
         {
             Stop();
             return;
@@ -133,6 +140,7 @@ public sealed class TestFight
                 var crit = rng.NextDouble() < 0.25;
                 var dh = rng.NextDouble() < 0.3;
                 var amount = (long)(weight * rng.Next(9_000, 26_000) * (crit ? 1.6 : 1) * (dh ? 1.25 : 1));
+                DummyHp = Math.Max(DummyHp - amount, 0);
 
                 encounters.Ingest(new CombatEvent
                 {
@@ -154,11 +162,15 @@ public sealed class TestFight
                         cooldowns.Record(who, def.ActionId, now);
 
             if (rng.NextDouble() < 0.3)
+            {
+                var amount = rng.Next(3_000, 7_500);
+                DummyHp = Math.Max(DummyHp - amount, 0);
                 encounters.Ingest(new CombatEvent
                 {
                     Time = now, Kind = EventKind.Damage, Source = chocobo, Target = dummy,
-                    ActionId = 7, Amount = rng.Next(3_000, 7_500), Crit = rng.NextDouble() < 0.1,
+                    ActionId = 7, Amount = amount, Crit = rng.NextDouble() < 0.1,
                 });
+            }
 
             // Raid damage, then the healers answer it.
             if (rng.NextDouble() < 0.12)

@@ -340,6 +340,29 @@ public sealed class ConfigWindow : Window
 
         ImGui.TextColored(Theme.TextFaint, "Recasts are the max-level ones. Others' cooldowns are only known once they've used them.");
 
+        Theme.Section("Time to kill");
+        var ttk = Config.TimeToKill;
+        ImGui.TextWrapped("Roughly how long until the enemy dies, from how fast its HP is falling. It sits in the meter's footer, next to the group total; /meter test previews it.");
+        ImGui.Dummy(new Vector2(0, 2));
+        changed |= Check("Show in the meter's footer##ttk", ttk.ShowInFooter, v => ttk.ShowInFooter = v);
+        if (ttk.ShowInFooter && !Config.ShowFooter)
+            ImGui.TextColored(Theme.Gold, "The footer is off: turn on \"Group total footer\" in Look.");
+        changed |= Enum("Enemy##ttk", ttk.Source, v => ttk.Source = v, TimeToKillWindow.SourceLabel);
+        Theme.Help("With \"Current target\", targeting an ally keeps the last enemy you had.");
+        changed |= Slider("Average over##ttk", ttk.PaceSeconds, 30f, 300f, "the last %.0f s", v => ttk.PaceSeconds = v);
+        Theme.Help("120 s covers a full burst cycle, so bursts don't swing the figure. Shorter reacts faster but jumps more. Downtime is left out.");
+        changed |= Check("Another colour near the end##ttk", ttk.HighlightLow, v => ttk.HighlightLow = v);
+        if (ttk.HighlightLow)
+        {
+            using var indent = ImRaii.PushIndent();
+            changed |= Color("Colour near the end##ttk", ttk.LowColor, v => ttk.LowColor = v);
+            changed |= Slider("From##ttk", ttk.LowSeconds, 3f, 60f, "%.0f s left", v => ttk.LowSeconds = v);
+        }
+
+        changed |= Check("Also in a window of its own##ttk", ttk.Open, v => ttk.Open = v);
+        Theme.Help("Also /meter ttk. Turn its background off, lock it, and lay it over the game's target bar.");
+        if (ttk.Open) changed |= TimeToKillWindowOptions(ttk);
+
         Theme.Section("PvP stats");
         var pvp = Config.Pvp;
         ImGui.TextWrapped("Kills, deaths and assists for your side of the match, with damage to players, healing, damage taken, the team's score and a kill feed. Also /meter pvp, and /meter test pvp to preview it.");
@@ -359,6 +382,34 @@ public sealed class ConfigWindow : Window
 
         ImGui.TextColored(Theme.TextFaint, $"A kill is the last hit within {PvpTracker.KillingBlowWindow:0} s of a knockout; an assist is damage in the {PvpTracker.AssistWindow:0} s before.");
         ImGui.TextColored(Theme.TextFaint, "The game's scoreboard is kept by the server, so the odd assist can differ.");
+        return changed;
+    }
+
+    /// <summary>The options that only matter to the separate time-to-kill window.</summary>
+    private bool TimeToKillWindowOptions(TimeToKillWindowConfig ttk)
+    {
+        var changed = false;
+        using var indent = ImRaii.PushIndent();
+        changed |= Font("Font##ttk", ttk.Font, v => ttk.Font = v);
+        changed |= Slider("Text size##ttk", ttk.FontSize, 10f, 72f, "%.0f px", v => ttk.FontSize = v);
+        changed |= Enum("Align##ttk", ttk.Align, v => ttk.Align = v);
+        changed |= Color("Text colour##ttk", ttk.TextColor, v => ttk.TextColor = v);
+        changed |= Check("Background##ttk", ttk.ShowBackground, v => ttk.ShowBackground = v);
+        ImGui.SameLine(200);
+        changed |= Check("Text shadow##ttk", ttk.TextShadow, v => ttk.TextShadow = v);
+        changed |= Check("Enemy name##ttk", ttk.ShowName, v => ttk.ShowName = v);
+        ImGui.SameLine(200);
+        changed |= Check("HP left##ttk", ttk.ShowHp, v => ttk.ShowHp = v);
+        changed |= Check("Lock##ttk", ttk.Locked, v => ttk.Locked = v);
+        ImGui.SameLine(200);
+        changed |= Check("Click-through##ttk", ttk.ClickThrough, v => ttk.ClickThrough = v);
+        changed |= Check("When locked, hide without an estimate##ttk", ttk.HideWhenUnknown, v => ttk.HideWhenUnknown = v);
+        if (ImGui.Button("Reset position##ttk"))
+        {
+            plugin.TimeToKillWindow.MoveTo(new TimeToKillWindowConfig().Position);
+            changed = true;
+        }
+
         return changed;
     }
 
@@ -530,6 +581,7 @@ public sealed class ConfigWindow : Window
         Command("/meter log", "Start or stop the live log for FFLogs");
         Command("/meter cd", "Show or hide party cooldowns");
         Command("/meter pvp", "Show or hide PvP stats");
+        Command("/meter ttk", "Show or hide the time-to-kill window");
         Command("/meter news", "Show what's new");
 
         Theme.Section("Status");
